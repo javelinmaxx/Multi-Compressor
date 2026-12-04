@@ -2,6 +2,7 @@
 
 | Control | Hint |
 |---|---|
+| Plugin title | Developer: J-Sonic Team; Year: 2026; Version: 0.8.0 |
 | Mode | Selects short twelve-band transient enhancement or dynamically softened tube-style drive. |
 | Crossover | Sets the low/high split on a logarithmic frequency scale. |
 | Low | Sets the low-band peak enhancement or drive. |

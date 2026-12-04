@@ -4,7 +4,7 @@ CPU measurements for cached pan gains and interpolated noise glide coefficients,
 plus the TB-303 lookup stability probe, are in
 [the performance optimization report](Tests/PERFORMANCE_OPTIMIZATION.md).
 
-Qin Synth is a stereo MIDI instrument with adjustable 1–16-note polyphony, three virtual-analog oscillators per note, and up to eight unison copies per oscillator. It is version 0.7.5 in the J-Sonic suite.
+Qin Synth is a stereo MIDI instrument with adjustable 1–16-note polyphony, three virtual-analog oscillators per note, and up to eight unison copies per oscillator. It is version 0.8.0 in the J-Sonic suite.
 The oscillator sine and three envelope shapes use interpolated lookup curves during voice rendering; controls remain continuous under automation.
 The editor uses red panels on a black background, red knob and slider accents, and blue waveform, envelope, filter, and glide curves. Buttons are compact, with knob white when inactive and pale ring red when active. Retrig uses the same draggable readout control as OCT, displaying OFF in white and ON in pale red.
 The preset strip between the title and TUNE shows the current sound name. Its left MENU button selects the factory sounds **Init**, **Glass Keys**, **Warm Pad**, **Wide Pulse**, and **Soft Bass**, and offers Save As, Overwrite, and Delete for user sounds. The arrows on the right cycle through factory and user presets. User presets are XML files in the platform's application data folder under `J-Sonic/Qin Synth/Presets`; the current preset name and all sound settings are also stored in the DAW project. Loading Init restores every parameter to its default. A preset loaded from an older project without a name displays **Custom**.
