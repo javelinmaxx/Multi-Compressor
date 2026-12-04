@@ -34,7 +34,9 @@ inline juce::Rectangle<float> draw (juce::Graphics& g, float cx, float pivotY, f
     g.setColour (recess.darker (0.25f));
     g.fillEllipse (flange.expanded (1.0f));
     g.setColour (active ? accent : idle.withAlpha (0.75f));
-    g.drawEllipse (flange.expanded (2.0f), active ? 1.8f : 1.0f);
+    // Keep the round bezel inside the hex flats so its highlight cannot
+    // disguise the nut as a circular washer.
+    g.drawEllipse (flange.expanded (0.5f), active ? 1.5f : 0.9f);
     g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc8cdd0), flange.getTopLeft(),
                                             juce::Colour (0xff717980), flange.getBottomRight(), false));
     g.fillEllipse (flange);
@@ -42,6 +44,8 @@ inline juce::Rectangle<float> draw (juce::Graphics& g, float cx, float pivotY, f
     // Leave a substantial steel annulus around the lever rather than a wide
     // dark socket, including on the compact Qin switches.
     g.fillEllipse (flange.reduced (flangeRadius * 0.48f));
+    g.setColour (juce::Colour (0xffaab4b9).withAlpha (0.84f));
+    g.strokePath (nut, juce::PathStrokeType (1.25f));
 
     g.setColour (juce::Colours::black.withAlpha (0.4f));
     g.drawLine (cx + 1.0f, pivotY + 1.0f, cx + 1.0f, tipY + 1.0f, 5.6f);
