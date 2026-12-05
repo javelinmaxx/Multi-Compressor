@@ -837,6 +837,11 @@ void processorTests()
 {
     stateTests<LanReverbProcessor>(25);
     LanReverbProcessor p; set(p,"mix",0); set(p,"automatic",0); p.prepareToPlay(48000,128);
+    check(std::isfinite(p.getTailLengthSeconds()) && p.getTailLengthSeconds() > 0,
+          "AU host tail property is finite at startup");
+    set(p,"lowShelfDb",3); set(p,"highShelfDb",3);
+    check(std::isfinite(p.getTailLengthSeconds()) && p.getTailLengthSeconds() > 0,
+          "AU host tail property stays finite when boosted feedback can sustain indefinitely");
     check(p.getLatencySamples() == 0,"reverb introduces no dry-path latency");
     juce::MidiBuffer midi; juce::AudioBuffer<float> b(2,128);
     for (int i = 0; i < 128; ++i) { b.setSample(0,i,float(i)*.001f); b.setSample(1,i,-float(i)*.002f); }
@@ -1089,9 +1094,9 @@ void sustainedFeedbackTests (const juce::File& directory)
     }
     LanReverbProcessor processor;
     check(std::isfinite(processor.getTailLengthSeconds()),"neutral shelves keep the ordinary finite tail report");
-    set(processor,"lowShelfDb",3); check(std::isinf(processor.getTailLengthSeconds()),"sustained boosted feedback still reports a potentially infinite tail");
+    set(processor,"lowShelfDb",3); check(std::isfinite(processor.getTailLengthSeconds()),"boosted low shelf keeps the AU tail property finite");
     set(processor,"lowShelfDb",0); set(processor,"highShelfDb",3);
-    check(std::isinf(processor.getTailLengthSeconds()),"high shelf boost also retains the potentially infinite tail report");
+    check(std::isfinite(processor.getTailLengthSeconds()),"boosted high shelf keeps the AU tail property finite");
 }
 void shimmerTests (const juce::File& directory)
 {

@@ -20,12 +20,9 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override
-    {
-        return parameters.getRawParameterValue("lowShelfDb")->load() > 0
-            || parameters.getRawParameterValue("highShelfDb")->load() > 0
-            ? std::numeric_limits<double>::infinity() : 120.;
-    }
+    // The feedback loop may sustain indefinitely, but the AU host property
+    // must be finite. Logic's validator queries this before rendering audio.
+    double getTailLengthSeconds() const override { return 120.; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}

@@ -313,9 +313,10 @@ is unchanged. This is a feedback-stability control, not a final output ceiling:
 fresh input, stereo pickup summation and Output gain can still produce peaks
 above 0 dBFS. Nonfinite input samples and delay writes remain contained.
 
-With either feedback shelf boosted, the processor reports a **potentially infinite tail**
-to the host, including VST3's infinite-tail flag. With both shelves neutral or
-cut, it retains its ordinary 120 s tail report.
+The feedback loop can sustain indefinitely, including when a feedback shelf is
+boosted. The host-facing tail property stays at a finite **120 s** because the
+Audio Unit validator reads it during plug-in validation. This property does not
+stop the audio feedback after 120 s.
 
 ## Build and verify
 
@@ -332,9 +333,10 @@ native preview, use `LanReverbTests --editor /tmp/lan-reverb.png`; the repositor
 minimal Xvfb environments. Plot generation needs Python `numpy` and `matplotlib`.
 
 macOS also provides `LanReverb_AU`; the root `build-macos-all.sh` discovers this
-project automatically. Windows workflows are unchanged. The latency reported to
+project automatically. Validate the installed AU with `auval -v aufx LnR1 Chra`.
+Windows workflows are unchanged. The latency reported to
 the host is **zero samples**; wet pre-delay and feedback delay remain intentional
-effect timing. The tail report is 120 s with neutral/cut feedback shelves and potentially infinite with feedback shelf boost because diffusion can momentarily raise loop gain.
+effect timing. The host tail report is finite at 120 s for all shelf settings.
 
 See the [test report](Tests/Reports/README.md) for reproducible measurements and
 scope, and [TOOLTIPS.md](TOOLTIPS.md) for the complete hover text.
