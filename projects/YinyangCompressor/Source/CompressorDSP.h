@@ -5,6 +5,7 @@
 #include <cmath>
 #include "OversampledTransformer.h"
 #include "HighTilt.h"
+#include "RatioMapping.h"
 
 namespace character
 {
@@ -79,8 +80,8 @@ public:
     static float autoMakeupDb (const Parameters& p) noexcept
     {
         if (! p.autoGain) return 0.0f;
-        const auto ratio = std::clamp (p.ratio, 1.0f, p.upward ? 2.0f : 20.0f);
-        const auto slope = 1.0f - 1.0f / ratio;
+        const auto ratio = std::clamp (p.ratio, 1.0f, p.upward ? 2.0f : 40.0f);
+        const auto slope = p.upward ? 1.0f - 1.0f / ratio : 1.0f - hostToYangReciprocal (ratio);
         const auto over = -12.0f - p.thresholdDb;
         const auto knee = std::clamp (p.kneeDb, 0.0f, 24.0f);
         return p.upward ? -std::min (12.0f, slope * softKnee (-over, knee))
@@ -136,7 +137,7 @@ public:
         { return std::isfinite (v) ? std::clamp (v, lo, hi) : fallback; };
         p.inputDb = safe (p.inputDb, -24, 24, 0);
         p.thresholdDb = safe (p.thresholdDb, -60, 0, -18);
-        p.ratio = safe (p.ratio, 1, 20, 4);
+        p.ratio = safe (p.ratio, 1, 40, 4);
         if (p.upward)
             p.ratio = std::min (p.ratio, 2.0f);
         p.attackMs = safe (p.attackMs, 0.05f, 100, 10);
@@ -349,34 +350,43 @@ private:
                     // makeup gain and transformer. This gives a causal one-sample loop.
                     // FET and optical use feed-forward input level. VCA and mu use
                     // their own previous gain-reduced detector value as feedback.
-                    const auto feedbackMix = (m == 1 || m == 2) ? 1.0f - values[upward] : 0.0f;
+                    const auto feedbackMix = (m == 1 || m == 2)
+                        ? (1.0f - values[upward]) * std::clamp (21.0f - values[ratio], 0.0f, 1.0f) : 0.0f;
                     const auto sensed = detector[c] + feedbackMix * (s.feedback - detector[c]);
                     s.energy = rmsCoefficient * s.energy + (1 - rmsCoefficient) * sensed * sensed;
                     // FET/VCA use peak level. Mu/optical use a 10 ms exponential
                     // mean-square detector, converted back to RMS amplitude.
                     const auto level = db ((m == 2 || m == 3) ? std::sqrt (s.energy) : sensed);
                     const auto over = level - values[threshold];
-                    const auto ratioMaximum = values[upward] > 0.0f ? 2.0f : 20.0f;
-                    float effectiveRatio = std::clamp (values[ratio], 1.0f, ratioMaximum);
+                    const auto hostRatio = std::clamp (values[ratio], 1.0f, 40.0f);
+                    float reciprocal = values[upward] > 0.0f
+                        ? 1.0f / std::clamp (hostRatio, 1.0f, 2.0f)
+                        : hostToYangReciprocal (hostRatio);
                     if (m == 2)
                     {
-                        // Mu ratio rises from 1:1 toward its maximum on the active
-                        // side of threshold: above for downward, below for upward.
+                        // Mu ratio rises from unity with detector overshoot.
                         const auto activeOver = over * (1 - 2 * values[upward]);
-                        effectiveRatio = 1 + (effectiveRatio - 1)
-                                           * (1 - controlCurves.exp (-std::max (activeOver, 0.0f) / 12));
+                        const auto rise = 1 - controlCurves.exp (-std::max (activeOver, 0.0f) / 12);
+                        if (hostRatio <= 20.0f || values[upward] > 0.0f)
+                        {
+                            const auto targetRatio = 1.0f / reciprocal;
+                            reciprocal = 1.0f / (1.0f + (targetRatio - 1.0f) * rise);
+                        }
+                        else
+                            reciprocal = 1.0f / (1.0f + 19.0f * rise)
+                                       + (reciprocal - 0.05f) * rise;
                     }
 
-                    // Feed-forward curves use slope 1 - 1/R. Feedback curves use
-                    // R - 1 to compensate for the level reduction returning through
-                    // the detector; this keeps the steady-state ratio near R:1.
-                    const auto slope = (m == 1 || m == 2) ? effectiveRatio - 1
-                                                                         : 1 - 1 / effectiveRatio;
+                    // For detector feedback fraction f, this slope gives an
+                    // output slope of 1/R. As R crosses infinity, f reaches
+                    // zero so negative ratios remain causal and finite.
+                    const auto slope = (1.0f - reciprocal)
+                        / std::max (0.001f, 1.0f - feedbackMix * (1.0f - reciprocal));
                     const auto downward = std::clamp (slope * softKnee (over, values[knee]), 0.0f, 80.0f);
                     // Upward compression holds the above-threshold region at unity
                     // gain and raises quieter levels toward threshold with a
                     // below-threshold slope of 1/R. Negative reduction is gain.
-                    const auto upwardSlope = 1 - 1 / effectiveRatio;
+                    const auto upwardSlope = 1 - reciprocal;
                     const auto upwardGain = std::max (-12.0f, -upwardSlope * softKnee (-over, values[knee]));
                     const auto desired = downward * (1 - values[upward]) + upwardGain * values[upward];
                     auto attack = attacks[m];
@@ -384,7 +394,7 @@ private:
                     if (m == 1 || m == 2)
                         // Bound the feedback attack coefficient for stability at
                         // high ratios, where a one-sample loop can otherwise ring.
-                        attack = std::max (attack, 1 - 0.5f / effectiveRatio);
+                        attack = std::max (attack, 1 - 0.5f / (1 + std::abs (slope) * feedbackMix));
                     // Mu recovery gets slower as stored gain reduction deepens.
                     auto releaseExponent = m == 2 ? releaseLogs[m]/(1 + std::abs (s.reduction) * 0.06f)
                                                   : releaseLogs[m];

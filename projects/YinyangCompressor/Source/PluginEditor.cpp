@@ -53,7 +53,7 @@ YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
     const std::array<const char*, 14> hints {
         "Adjusts the level entering the compressor and its detector.",
         "Sets the level above which Yang compresses and below which Yin boosts.",
-        "Sets compression strength from 1:1 to 20:1 in Yang or 1:1 to 2:1 in Yin.",
+        "Sets Yang compression from 1:1 through infinity to negative ratios, or Yin compression up to 2:1.",
         "Sets attack timing in Yang and release timing in Yin.",
         "Sets release timing in Yang and attack timing in Yin.",
         "Softens the transition around the compression threshold.",
@@ -88,20 +88,21 @@ YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
         attachments[i] = std::make_unique<State::SliderAttachment> (p.parameters, ids[i], slider);
         if (i == 2)
         {
-            // Keep the attached host value in its fixed 1:1–20:1 range. Only
+            // Keep the attached host value in its fixed 1–40 position range. Only
             // the text and DSP interpretation change with Yin/Yang mode.
             slider.textFromValueFunction = [this] (double hostRatio)
             {
                 const auto displayed = upward.getToggleState()
-                    ? character::hostToYinRatio (static_cast<float> (hostRatio))
-                    : static_cast<float> (hostRatio);
-                return juce::String (displayed, 2);
+                    ? character::hostToYinRatio (std::min (20.0f, static_cast<float> (hostRatio)))
+                    : character::hostToYangRatio (static_cast<float> (hostRatio));
+                return std::isinf (displayed) ? juce::String ("∞") : juce::String (displayed, 2);
             };
             slider.valueFromTextFunction = [this] (const juce::String& text)
             {
-                const auto displayed = text.getFloatValue();
+                const auto displayed = text.containsIgnoreCase ("inf") || text.contains (juce::String::fromUTF8 ("∞"))
+                    ? INFINITY : text.getFloatValue();
                 return static_cast<double> (upward.getToggleState()
-                    ? character::yinToHostRatio (displayed) : displayed);
+                    ? character::yinToHostRatio (displayed) : character::yangToHostRatio (displayed));
             };
             slider.updateText();
         }

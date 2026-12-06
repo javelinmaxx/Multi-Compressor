@@ -220,6 +220,13 @@ int runTests (int argc, char** argv)
     check (p.getParameters().size() == 21, "all host parameters registered");
     check (std::abs (p.parameters.getParameter ("ratio")->getNormalisableRange().interval - 0.01f) < 1.0e-7f,
            "ratio parameter supports 0.01 increments");
+    set (p, "ratio", 22.0f);
+    juce::MemoryBlock negativeRatioState;
+    p.getStateInformation (negativeRatioState);
+    YinyangCompressorProcessor negativeRatioRestored;
+    negativeRatioRestored.setStateInformation (negativeRatioState.getData(), static_cast<int> (negativeRatioState.getSize()));
+    check (std::abs (negativeRatioRestored.parameters.getRawParameterValue ("ratio")->load() - 22.0f) < 0.01f,
+           "negative Yang ratio position survives host state recall");
     auto buses = p.getBusesLayout();
     buses.inputBuses.set (0, juce::AudioChannelSet::mono());
     buses.outputBuses.set (0, juce::AudioChannelSet::mono());
@@ -524,6 +531,7 @@ int runTests (int argc, char** argv)
         bool clickUpdatedParameter = false, automationUpdatedSwitch = false, upwardUpdatedParameter = false;
         bool autoGainClickUpdatedParameter = false, autoGainAutomationUpdatedSwitch = false;
         bool yinRatioMapped = false, yangRatioMapped = false, automatedRatioRetained = false;
+        bool infiniteRatioDisplayed = false, negativeRatioDisplayed = false;
         capture.tick = [&]
         {
             ++frame;
@@ -546,7 +554,7 @@ int runTests (int argc, char** argv)
             if (frame == 30)
             {
                 yinRatioMapped = std::abs (ratio->getMinimum() - 1.0) < 1.0e-9
-                              && std::abs (ratio->getMaximum() - 20.0) < 1.0e-9
+                              && std::abs (ratio->getMaximum() - 40.0) < 1.0e-9
                               && ratio->getTextFromValue (ratio->getValue()) == "1.50:1"
                               && std::abs (restored.parameters.getRawParameterValue ("ratio")->load() - 10.5f) < 0.01f;
                 ratio->setValue (20.0, juce::sendNotificationSync);
@@ -556,11 +564,19 @@ int runTests (int argc, char** argv)
             {
                 yangRatioMapped = ! upward->getToggleState()
                     && std::abs (ratio->getMinimum() - 1.0) < 1.0e-9
-                    && std::abs (ratio->getMaximum() - 20.0) < 1.0e-9
+                    && std::abs (ratio->getMaximum() - 40.0) < 1.0e-9
                     && std::abs (ratio->getValue() - 20.0) < 1.0e-6
                     && ratio->getTextFromValue (ratio->getValue()) == "20.00:1"
                     && std::abs (restored.parameters.getRawParameterValue ("ratio")->load() - 20.0f) < 0.01f;
             }
+            if (frame == 54) set (restored, "ratio", 21.0f);
+            if (frame == 56)
+            {
+                infiniteRatioDisplayed = ratio->getTextFromValue (ratio->getValue()) == "∞:1";
+                set (restored, "ratio", 22.0f);
+            }
+            if (frame == 58)
+                negativeRatioDisplayed = ratio->getTextFromValue (ratio->getValue()) == "-19.00:1";
             if (frame == 60) set (restored, "ratio", 7.27f);
             if (frame == 80) upward->triggerClick();
             if (frame == 100)
@@ -586,6 +602,8 @@ int runTests (int argc, char** argv)
         check (upwardUpdatedParameter, "upward switch updates new host parameter");
         check (yinRatioMapped && yangRatioMapped,
                "Yin and Yang display mapped ratios without rewriting the host position");
+        check (infiniteRatioDisplayed && negativeRatioDisplayed,
+               "Yang editor displays infinite and negative ratios from host automation");
         check (automatedRatioRetained, "host ratio automation is retained across a Yin mode change");
         check (autoGainClickUpdatedParameter && autoGainAutomationUpdatedSwitch,
                "Output title Auto Gain click and host automation stay in sync");

@@ -111,10 +111,12 @@ The 548 × 726 editor places Threshold, Knee, and Ratio in that order, with
 Upward in the Compressor section and VariTransient between Attack and Release.
 It resizes from 50% to 120% with a fixed aspect ratio.
 Knee and VariTransient use smaller knobs. Yin caps gain at 12 dB and limits
-Ratio to 1:1–2:1; Yang retains its 1:1–20:1 range. The host ratio changes in
-0.01 increments and retains one 1:1–20:1 position across mode changes;
-Yin displays and uses that position on a 1:1–2:1 scale, so Yin 2:1 maps to
-Yang 20:1 without rewriting the host's ratio parameter. Older saved Yin states
+Ratio to 1:1–2:1. Yang keeps its original 1:1–20:1 positions, then reaches
+infinite compression at host position 21 and negative ratios through -1:1 at
+position 40. Negative ratios reverse the output slope above Threshold: louder
+input produces lower output. The host ratio changes in 0.01 increments and
+retains its position across mode changes; Yin displays positions 1–20 on its
+1:1–2:1 scale and caps later positions at 2:1. Older saved Yin states
 are migrated to preserve their audible ratio. Yin internally swaps the Attack
 and Release time values while keeping their labels and automation controls
 unchanged. The shortened

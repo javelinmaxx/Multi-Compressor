@@ -162,6 +162,22 @@ int main()
     check (std::abs (steadyGain (Model::optical, 4) - expected) < 0.005f, "optical static curve");
     for (int m = 0; m < 4; ++m)
         check (std::abs (steadyGain (static_cast<Model> (m), 1) - 1) < 0.0001f, "1:1 is unity");
+    check (hostToYangReciprocal (20) == .05f && hostToYangReciprocal (21) == 0
+           && hostToYangReciprocal (40) == -1,
+           "Yang ratio crosses infinity into negative output slopes");
+    for (auto model : { Model::fet, Model::vca, Model::optical })
+    {
+        const auto infinite = steadyGain (model, 21);
+        const auto negative = steadyGain (model, 22);
+        const auto expectedInfinite = Compressor::gain (-18) / .5f;
+        const auto expectedNegative = Compressor::gain (-18 - (Compressor::db (.5f) + 18) / 19) / .5f;
+        check (std::abs (infinite - expectedInfinite) < .005f,
+               "infinite Yang ratio holds the output at threshold");
+        check (std::abs (negative - expectedNegative) < .005f && negative < infinite,
+               "negative Yang ratio turns louder input into lower output");
+    }
+    check (steadyGain (Model::variMu, 22) < steadyGain (Model::variMu, 21),
+           "variable-mu progresses smoothly into negative ratios");
 
     check (Compressor::variTransientWeight (2.99f) == 0.0f
            && Compressor::variTransientWeight (3.0f) == 0.0f

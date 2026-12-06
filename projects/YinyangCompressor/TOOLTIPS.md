@@ -12,7 +12,7 @@
 | Mid/Side mode | Processes stereo as mid and side before decoding it back to left and right. |
 | Input | Adjusts the level entering the compressor and its detector. |
 | Threshold | Sets the level above which Yang compresses and below which Yin boosts. |
-| Ratio | Sets compression strength from 1:1 to 20:1 in Yang or 1:1 to 2:1 in Yin. |
+| Ratio | Sets Yang compression from 1:1 through infinity to negative ratios, or Yin compression up to 2:1. |
 | Attack | Sets attack timing in Yang and release timing in Yin. |
 | Release | Sets release timing in Yang and attack timing in Yin. |
 | Knee | Softens the transition around the compression threshold. |

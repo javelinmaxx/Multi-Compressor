@@ -25,7 +25,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout YinyangCompressorProcessor::
     };
     add ("input", "Input", -24, 24, 0.1f, 0, 0, "dB");
     add ("threshold", "Threshold", -60, 0, 0.1f, -18, -30, "dB");
-    add ("ratio", "Ratio", 1, 20, 0.01f, 4, 4, ":1");
+    juce::NormalisableRange<float> ratioRange { 1, 40, 0.01f };
+    ratioRange.setSkewForCentre (4.0f);
+    result.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "ratio", 1 },
+        "Ratio", ratioRange, 4,
+        juce::AudioParameterFloatAttributes().withLabel (":1")
+            .withStringFromValueFunction ([] (float value, int)
+            { const auto ratio = character::hostToYangRatio (value);
+              return std::isinf (ratio) ? juce::String ("inf:1") : juce::String (ratio, 2) + ":1"; })
+            .withValueFromStringFunction ([] (const juce::String& text)
+            { return character::yangToHostRatio (text.containsIgnoreCase ("inf") || text.contains (juce::String::fromUTF8 ("∞"))
+                ? INFINITY : text.getFloatValue()); })));
     add ("attack", "Attack", 0.05f, 100, 0.01f, 10, 10, "ms");
     add ("release", "Release", 10, 2000, 1, 150, 200, "ms");
     add ("knee", "Knee", 0, 24, 0.1f, 6, 12, "dB");
