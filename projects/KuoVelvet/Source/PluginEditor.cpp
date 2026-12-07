@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
+#include "../../KuoPalette.h"
 using namespace stageStyle;
 void KuoVelvetLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
     float sliderPos, float, float, juce::Slider::SliderStyle, juce::Slider&)
@@ -17,16 +18,16 @@ void KuoVelvetLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, in
 }
 KuoVelvetEditor::KuoVelvetEditor (KuoVelvetProcessor& p) : AudioProcessorEditor (&p)
 {
-    look.accentColour = juce::Colour (0xff22536e);
-    look.markColour = juce::Colour (0xff234962);
-    look.trackColour = juce::Colour (0xff668da3);
-    look.dialTopColour = juce::Colour (0xffd6eef7);
-    look.dialBottomColour = juce::Colour (0xffa9d0e5);
-    bypass.accentColour = juce::Colour (0xff9ddbf2);
-    bypass.panelColour = juce::Colour (0xff244b63);
+    look.accentColour = kuoPalette::accent;
+    look.markColour = kuoPalette::label;
+    look.trackColour = kuoPalette::grid;
+    look.dialTopColour = kuoPalette::dialTop;
+    look.dialBottomColour = kuoPalette::dialBottom;
+    bypass.accentColour = kuoPalette::scope;
+    bypass.panelColour = kuoPalette::button;
     addAndMakeVisible (titleHint);
     setOpaque (true); setLookAndFeel (&look);
-    look.setColour (juce::TooltipWindow::backgroundColourId, juce::Colour (0xff244b63));
+    look.setColour (juce::TooltipWindow::backgroundColourId, kuoPalette::button);
     look.setColour (juce::TooltipWindow::textColourId, foreground);
     look.setColour (juce::TooltipWindow::outlineColourId, grid);
     addAndMakeVisible (bypass);
@@ -47,14 +48,14 @@ KuoVelvetEditor::KuoVelvetEditor (KuoVelvetProcessor& p) : AudioProcessorEditor 
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 96, 18);
         slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-        slider.setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xff183447));
+        slider.setColour (juce::Slider::textBoxTextColourId, kuoPalette::label);
         slider.setTextValueSuffix (units[i]); slider.setName (names[i]); slider.setTitle (names[i]);
         slider.setDoubleClickReturnValue (true, p.parameters.getParameter (ids[i])->convertFrom0to1 (
             p.parameters.getParameter (ids[i])->getDefaultValue()));
         labels[i].setText (names[i], juce::dontSendNotification);
         labels[i].setJustificationType (juce::Justification::centred);
         labels[i].setFont (juce::FontOptions (10.0f));
-        labels[i].setColour (juce::Label::textColourId, juce::Colour (0xff183447));
+        labels[i].setColour (juce::Label::textColourId, kuoPalette::label);
         addAndMakeVisible (slider); addAndMakeVisible (labels[i]);
         attachments[i] = std::make_unique<State::SliderAttachment> (p.parameters, ids[i], slider);
         editorTooltips::setHint (slider, labels[i], hints[i]);
@@ -71,13 +72,13 @@ KuoVelvetEditor::KuoVelvetEditor (KuoVelvetProcessor& p) : AudioProcessorEditor 
         slider.setSliderStyle (juce::Slider::LinearHorizontal);
         slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 56, 20);
         slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-        slider.setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xff183447));
+        slider.setColour (juce::Slider::textBoxTextColourId, kuoPalette::label);
         slider.setTextValueSuffix (" %"); slider.setName (bandNames[i]); slider.setTitle (bandNames[i]);
         slider.setDoubleClickReturnValue (true, 100.0);
         bandLabels[i].setText (bandNames[i], juce::dontSendNotification);
         bandLabels[i].setJustificationType (juce::Justification::centredLeft);
         bandLabels[i].setFont (juce::FontOptions (10.0f));
-        bandLabels[i].setColour (juce::Label::textColourId, juce::Colour (0xff183447));
+        bandLabels[i].setColour (juce::Label::textColourId, kuoPalette::label);
         addAndMakeVisible (slider); addAndMakeVisible (bandLabels[i]);
         bandAttachments[i] = std::make_unique<State::SliderAttachment> (p.parameters, bandIds[i], slider);
         editorTooltips::setHint (slider, bandLabels[i], bandHints[i]);
@@ -118,15 +119,15 @@ void KuoVelvetEditor::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (background.brighter (0.015f), 0, 0,
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
-    g.setColour (juce::Colour (0xffc8dfeb)); g.setFont (juce::FontOptions (10.0f));
+    g.setColour (kuoPalette::header); g.setFont (juce::FontOptions (10.0f));
     g.drawText ("J-SONIC / VELVET STEREO", 16, 12, 310, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("KUO VELVET", 16, 30, 310, 36, juce::Justification::centredLeft);
-    drawPanel (g, { 16, 82, 412, 153 }, juce::Colour (0xff8cb9d3));
-    drawPanel (g, { 16, 244, 412, 122 }, juce::Colour (0xff8cb9d3));
-    g.setColour (juce::Colour (0xff183447)); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
+    drawPanel (g, { 16, 82, 412, 153 }, kuoPalette::panel);
+    drawPanel (g, { 16, 244, 412, 122 }, kuoPalette::panel);
+    g.setColour (kuoPalette::label); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("VELVET WIDTH", 28, 94, 380, 20, juce::Justification::centredLeft);
-    g.setColour (juce::Colour (0xff183447)); g.setFont (juce::FontOptions (9.0f));
+    g.setColour (kuoPalette::label); g.setFont (juce::FontOptions (9.0f));
     g.drawText ("Sparse stereo texture with transient protection", 28, 112, 380, 16, juce::Justification::centredLeft);
     g.restoreState();
 }

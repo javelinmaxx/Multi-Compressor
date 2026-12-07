@@ -2,19 +2,20 @@
 #include "../../EditorScaling.h"
 #include "../../PanelSurface.h"
 #include "../../EditorTooltips.h"
+#include "../../KuoPalette.h"
 #include <cmath>
 
 namespace
 {
 const auto background = juce::Colour (0xff100e12);
-const auto panel = juce::Colour (0xff8cb9d3);
-const auto inset = juce::Colour (0xff0f2e42);
+const auto panel = kuoPalette::panel;
+const auto inset = kuoPalette::inset;
 const auto foreground = juce::Colour (0xffeee9e2);
-const auto secondary = juce::Colour (0xff183447);
-const auto headerSecondary = juce::Colour (0xffc8dfeb);
-const auto accent = juce::Colour (0xff22536e);
-const auto scopeAccent = juce::Colour (0xff9ddbf2);
-const auto grid = juce::Colour (0xff668da3);
+const auto secondary = kuoPalette::label;
+const auto headerSecondary = kuoPalette::header;
+const auto accent = kuoPalette::accent;
+const auto scopeAccent = kuoPalette::scope;
+const auto grid = kuoPalette::grid;
 
 void drawPanel (juce::Graphics& g, juce::Rectangle<float> bounds)
 {
@@ -48,8 +49,8 @@ void KuoLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int widt
     auto dial = juce::Rectangle<float> (radius * 2 - 10, radius * 2 - 10).withCentre (centre);
     g.setColour (juce::Colours::black.withAlpha (0.3f));
     g.fillEllipse (dial.translated (0, 2));
-    panelSurface::drawMetalKnobFace (g, dial, juce::Colour (0xffd6eef7),
-                                     juce::Colour (0xffa9d0e5), secondary, angle);
+    panelSurface::drawMetalKnobFace (g, dial, kuoPalette::dialTop,
+                                     kuoPalette::dialBottom, secondary, angle);
     g.setColour (accent);
     const auto inner = dial.getWidth() * 0.23f, outer = dial.getWidth() * 0.39f;
     g.drawLine (centre.x + std::sin (angle) * inner, centre.y - std::cos (angle) * inner,
@@ -82,8 +83,8 @@ void KuoBypassButton::paintButton (juce::Graphics& g, bool highlighted, bool dow
 {
     const auto bounds = getLocalBounds().toFloat().reduced (1);
     const auto active = getToggleState();
-    const auto face = active ? juce::Colour (0xff244b63).interpolatedWith (scopeAccent.darker (0.5f), 0.25f)
-                             : juce::Colour (0xff244b63);
+    const auto face = active ? kuoPalette::button.interpolatedWith (scopeAccent.darker (0.5f), 0.25f)
+                             : kuoPalette::button;
     g.setColour (down ? face.darker (0.1f) : highlighted ? face.brighter (0.06f) : face);
     g.fillRoundedRectangle (bounds, 6);
     g.setColour (active ? scopeAccent : headerSecondary.withAlpha (0.7f));
@@ -99,7 +100,7 @@ KuoStereoEditor::KuoStereoEditor (KuoStereoProcessor& p)
     addAndMakeVisible (titleHint);
     setOpaque (true);
     setLookAndFeel (&look);
-    look.setColour (juce::TooltipWindow::backgroundColourId, juce::Colour (0xff244b63));
+    look.setColour (juce::TooltipWindow::backgroundColourId, kuoPalette::button);
     look.setColour (juce::TooltipWindow::textColourId, foreground);
     look.setColour (juce::TooltipWindow::outlineColourId, grid);
     addAndMakeVisible (bypass);
