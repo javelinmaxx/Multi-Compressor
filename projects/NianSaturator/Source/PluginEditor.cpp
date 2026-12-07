@@ -1,10 +1,11 @@
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
+#include "../../PerceptualPanelPalette.h"
 using namespace stageStyle;
 namespace
 {
-const auto nianPanel = juce::Colour (0xff29445a);
+const auto nianPanel = perceptualPanel::nian;
 const auto nianAccent = juce::Colour (0xff8cd8ff);
 const auto nianLabel = juce::Colour (0xffc9ddec);
 const auto nianGrid = juce::Colour (0xff42627b);

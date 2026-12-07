@@ -3,12 +3,13 @@
 #include "../../PanelSurface.h"
 #include "../../AnalogToggleHardware.h"
 #include "../../EditorTooltips.h"
+#include "../../PerceptualPanelPalette.h"
 #include <cmath>
 
 namespace
 {
 const auto background = juce::Colour (0xff100e12);
-const auto panel = juce::Colour (0xffa94808);
+const auto panel = perceptualPanel::zao;
 const auto inset = juce::Colour (0xff130e0b);
 const auto foreground = juce::Colour (0xfffff7ed);
 const auto secondary = juce::Colour (0xfffff1df);

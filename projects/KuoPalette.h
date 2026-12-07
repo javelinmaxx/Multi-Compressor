@@ -1,10 +1,11 @@
 #pragma once
 
 #include <juce_graphics/juce_graphics.h>
+#include "PerceptualPanelPalette.h"
 
 namespace kuoPalette
 {
-inline const auto panel = juce::Colour (0xff2b4840);
+inline const auto panel = perceptualPanel::kuo;
 inline const auto inset = juce::Colour (0xff102d28);
 inline const auto label = juce::Colour (0xffd4e9de);
 inline const auto header = juce::Colour (0xffc9e3d4);

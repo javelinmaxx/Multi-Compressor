@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
+#include "../../PerceptualPanelPalette.h"
 using namespace stageStyle;
 XuanPhaseEditor::XuanPhaseEditor (XuanPhaseProcessor& p) : AudioProcessorEditor (&p), ComponentMovementWatcher (this), processor (p), meter (p)
 {
@@ -87,7 +88,7 @@ void XuanPhaseEditor::paint (juce::Graphics& g)
     g.drawText ("J-SONIC / TRANSIENT PHASE", 24, 12, 370, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25));
     g.drawText ("XUAN PHASE", 24, 30, 370, 36, juce::Justification::centredLeft);
-    const auto blackPanel = juce::Colour (0xff14171b);
+    const auto blackPanel = perceptualPanel::xuan;
     drawPanel (g, {24, 88, 500, 188}, blackPanel); drawPanel (g, {24, 288, 500, 186}, blackPanel);
     g.setColour (foreground); g.setFont (juce::FontOptions (13).withStyle ("bold"));
     g.drawText ("MANUAL ROTATION", 38, 100, 340, 20, juce::Justification::centredLeft);

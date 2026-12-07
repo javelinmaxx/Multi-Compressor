@@ -5,12 +5,13 @@
 #include "../../EditorScaling.h"
 #include "../../PanelSurface.h"
 #include "../../AnalogToggleHardware.h"
+#include "../../PerceptualPanelPalette.h"
 #include <cmath>
 #include <complex>
 
 namespace
 {
-const auto panelRed=juce::Colour(0xff4a1d29);
+const auto panelRed=perceptualPanel::qin;
 const auto panelInk=juce::Colour(0xffe3e9ec);
 const auto buttonInk=juce::Colour(0xff192b3b);
 const auto keyInk=juce::Colour(0xff192b3b);
