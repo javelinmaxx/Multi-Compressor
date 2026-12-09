@@ -144,7 +144,7 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
         editorTooltips::setHint (slider, labels[i], hints[i]);
     }
     model.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    model.setRange (0.0, static_cast<double> (zao::circuitCount - 1), 1.0);
+    model.setRange (0.0, static_cast<double> (zao::driveModeCount - 1), 1.0);
     model.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 100, 18);
     model.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     model.setColour (juce::Slider::textBoxTextColourId, foreground);
@@ -156,11 +156,11 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
     addAndMakeVisible (model); addAndMakeVisible (modelLabel);
     model.textFromValueFunction = [] (double value)
     {
-        return juce::String (zao::circuitNames[static_cast<size_t> (std::clamp (juce::roundToInt (value), 0, 3))]);
+        return juce::String (zao::circuitNames[static_cast<size_t> (std::clamp (juce::roundToInt (value), 0, 4))]);
     };
     model.valueFromTextFunction = [] (const juce::String& text)
     {
-        for (size_t mode = 0; mode < zao::circuitCount; ++mode)
+        for (size_t mode = 0; mode < zao::driveModeCount; ++mode)
             if (text.equalsIgnoreCase (zao::circuitNames[mode])) return static_cast<double> (mode);
         return 0.0;
     };
@@ -171,14 +171,21 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
         const auto selected = juce::roundToInt (model.getValue());
         auto* character = processor.parameters.getParameter ("model");
         auto* diodePair = processor.parameters.getParameter ("diodeCircuit");
+        auto* folder = processor.parameters.getParameter ("wavefolder");
+        folder->beginChangeGesture();
+        folder->setValueNotifyingHost (selected == 4 ? 1.0f : 0.0f);
+        folder->endChangeGesture();
+        if (selected != 4)
+        {
         character->beginChangeGesture(); diodePair->beginChangeGesture();
         character->setValueNotifyingHost (selected % 2 == 1 ? 1.0f : 0.0f);
         diodePair->setValueNotifyingHost (selected >= 2 ? 1.0f : 0.0f);
         diodePair->endChangeGesture(); character->endChangeGesture();
+        }
         updateInputControl (selected);
     };
     editorTooltips::setHint (model, modelLabel,
-        "Selects BJT, op-amp feedback, diode shunt, or series-diode crossover distortion.");
+        "Selects BJT, op-amp feedback, diode shunt, crossover, or prerendered wavefolder distortion.");
     editorScaling::enable (*this, designWidth, designHeight);
     gpu.attach (*this);
     timerCallback();
@@ -190,15 +197,16 @@ void ZaoDriveEditor::updateInputControl (int circuit)
 {
     if (inputControlCircuit == circuit) return;
     attachments[0].reset();
-    const auto* id = circuit == 0 ? "bjtBias" : circuit == 1 ? "input" : "diodeKnee";
-    const auto* name = circuit == 0 ? "BIAS" : circuit == 1 ? "INPUT" : "KNEE";
-    const auto* hint = circuit == 0
+    const auto* id = circuit == 4 ? "foldStages" : circuit == 0 ? "bjtBias" : circuit == 1 ? "input" : "diodeKnee";
+    const auto* name = circuit == 4 ? "STAGE" : circuit == 0 ? "BIAS" : circuit == 1 ? "INPUT" : "KNEE";
+    const auto* hint = circuit == 4 ? "Sets one to four bends in the prerendered wavefolder transfer curve."
+        : circuit == 0
         ? "Shifts the BJT base-bias voltage away from its nominal operating point."
         : circuit == 1 ? "Adjusts the level entering the selected circuit after optional Clear shaping."
         : "Increases amplifier output impedance and softens current delivery into the Schottky diodes.";
     auto& slider = sliders[0];
     slider.setName (name); slider.setTitle (name);
-    slider.setTextValueSuffix (circuit == 1 ? " dB" : " %");
+    slider.setTextValueSuffix (circuit == 4 ? "" : circuit == 1 ? " dB" : " %");
     labels[0].setText (name, juce::dontSendNotification);
     auto* parameter = processor.parameters.getParameter (id);
     attachments[0] = std::make_unique<State::SliderAttachment> (processor.parameters, id, slider);

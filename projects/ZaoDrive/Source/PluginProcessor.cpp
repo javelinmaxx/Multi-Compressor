@@ -3,8 +3,8 @@
 
 namespace
 {
-constexpr std::array<const char*, 16> ids {
-    "input", "drive", "tone", "output", "mix", "coreDrive", "dcBias", "model", "transformer", "bypass", "diodeCircuit", "bjtBias", "diodeKnee", "smart", "clear", "autoCompensate" };
+constexpr std::array<const char*, 18> ids {
+    "input", "drive", "tone", "output", "mix", "coreDrive", "dcBias", "model", "transformer", "bypass", "diodeCircuit", "bjtBias", "diodeKnee", "smart", "clear", "autoCompensate", "wavefolder", "foldStages" };
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout ZaoDriveProcessor::createParameterLayout()
@@ -41,6 +41,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ZaoDriveProcessor::createPar
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "smart", 3 }, "Smart harmonics", false));
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "clear", 4 }, "Clear", true));
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "autoCompensate", 5 }, "Auto compensate", false));
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "wavefolder", 1 }, "Wavefolder mode", false));
+    add ("foldStages", "Wavefolder stages", 1, 4, 1, 1, 0, "stages");
     return layout;
 }
 
@@ -62,9 +64,9 @@ ZaoDriveProcessor::~ZaoDriveProcessor()
 zao::Settings ZaoDriveProcessor::getSettings() const noexcept
 {
     const auto value = [this] (size_t index) { return raw[index]->load (std::memory_order_relaxed); };
-    return { value (0), value (1), value (2), value (3), value (4) * 0.01f,
-             value (5), value (6) * 0.01f, juce::roundToInt (value (7)) + (value (10) >= 0.5f ? 2 : 0),
-             value (8) >= 0.5f, value (9) >= 0.5f, value (11) * 0.01f, value (12) * 0.01f, value (13) >= .5f, value (14) >= .5f, value (15) >= .5f, reference.readGain() };
+    return { value (16) >= .5f ? 0.0f : value (0), value (1), value (2), value (3), value (4) * 0.01f,
+             value (5), value (6) * 0.01f, value (16) >= .5f ? 4 : juce::roundToInt (value (7)) + (value (10) >= 0.5f ? 2 : 0),
+             value (8) >= 0.5f, value (9) >= 0.5f, value (11) * 0.01f, value (12) * 0.01f, value (13) >= .5f, value (14) >= .5f, value (15) >= .5f, reference.readGain(), value (17) };
 }
 
 void ZaoDriveProcessor::prepareToPlay (double rate, int maximumBlock)
@@ -107,14 +109,14 @@ void ZaoDriveProcessor::setStateInformation (const void* data, int size)
             auto state = juce::ValueTree::fromXml (*xml);
             // Missing controls must use their documented defaults rather than
             // inherit whatever was selected in the previously loaded session.
-            for (const auto* id : { "diodeCircuit", "bjtBias", "diodeKnee", "smart", "clear", "autoCompensate" })
+            for (const auto* id : { "diodeCircuit", "bjtBias", "diodeKnee", "smart", "clear", "autoCompensate", "wavefolder", "foldStages" })
                 if (! state.getChildWithProperty ("id", id).isValid())
                 {
                     auto legacyDefault = parameters.copyState().getChildWithProperty ("id", id).createCopy();
                     // Previous versions always used the contour, so legacy
                     // sessions must load Clear On even after an Off preset.
                     legacyDefault.setProperty ("value", juce::String (id) == "diodeKnee" ? 50.0f
-                        : juce::String (id) == "clear" ? 1.0f : 0.0f, nullptr);
+                        : juce::String (id) == "clear" || juce::String (id) == "foldStages" ? 1.0f : 0.0f, nullptr);
                     state.appendChild (legacyDefault, nullptr);
                 }
             parameters.replaceState (state);

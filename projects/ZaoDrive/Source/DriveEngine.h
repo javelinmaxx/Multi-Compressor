@@ -40,6 +40,7 @@ public:
                                  &coreGain, &bias, &transformerBlend, &bypassBlend, &autoTrimBlend })
             smoother->reset (rate, 0.02);
         for (auto& weight : modelWeights) weight.reset (rate * 4, 0.01);
+        foldStages.reset (rate * 4, 0.02);
         for (auto* smoother : { &bjtBias, &driverResistance, &driverCurrent, &driverCoefficient })
             smoother->reset (rate * 4, 0.02);
         firstSettings = true; transformerRunning = false; warmSamples = 0;
@@ -104,19 +105,21 @@ public:
             auto highRate = oversampling->processSamplesUp (hostBlock);
             // Only the selected circuit and any outgoing fade participate.
             // Rebuild per chunk so completed fades leave the dispatch loop.
-            std::array<size_t, circuitCount> activeModes {};
+            std::array<size_t, driveModeCount> activeModes {};
             size_t activeCount = 0;
             bool needsBjt = false, needsDriver = false;
-            for (size_t mode = 0; mode < circuitCount; ++mode)
+            for (size_t mode = 0; mode < driveModeCount; ++mode)
                 if (modelWeights[mode].getCurrentValue() > 0.0f || modelWeights[mode].getTargetValue() > 0.0f)
                 {
                     activeModes[activeCount++] = mode;
                     needsBjt = needsBjt || mode == 0;
-                    needsDriver = needsDriver || mode >= 2;
+                    needsDriver = needsDriver || mode == 2 || mode == 3;
                 }
             const auto highCount = static_cast<int> (highRate.getNumSamples());
             // Keep automation time advancing without updating sleeping models.
             if (! needsBjt) bjtBias.skip (highCount);
+            if (modelWeights[4].getCurrentValue() <= 0.0f && modelWeights[4].getTargetValue() <= 0.0f)
+                foldStages.skip (highCount);
             if (! needsDriver)
             {
                 driverResistance.skip (highCount); driverCurrent.skip (highCount); driverCoefficient.skip (highCount);
@@ -127,7 +130,9 @@ public:
                 const DriverParameters driver = needsDriver
                     ? DriverParameters { driverResistance.getNextValue(), driverCurrent.getNextValue(), driverCoefficient.getNextValue() }
                     : DriverParameters {};
-                std::array<float, circuitCount> weights {};
+                const auto stages = modelWeights[4].getCurrentValue() > 0.0f || modelWeights[4].getTargetValue() > 0.0f
+                    ? foldStages.getNextValue() : foldStages.getCurrentValue();
+                std::array<float, driveModeCount> weights {};
                 for (size_t active = 0; active < activeCount; ++active)
                     weights[active] = modelWeights[activeModes[active]].getNextValue();
                 for (int ch = 0; ch < channels; ++ch)
@@ -137,7 +142,7 @@ public:
                     double output = 0;
                     for (size_t active = 0; active < activeCount; ++active)
                         if (weights[active] > 0.0f)
-                            output += weights[active] * processCircuit (activeModes[active], c, input, biasVolts, driver);
+                            output += weights[active] * processCircuit (activeModes[active], c, input, biasVolts, driver, stages);
                     highRate.setSample (c, i, static_cast<float> (output));
                 }
             }
@@ -222,7 +227,7 @@ public:
 
 private:
     friend struct DriveEngineTestAccess;
-    double processCircuit (size_t mode, size_t channel, double input, double biasVolts, DriverParameters driver) noexcept
+    double processCircuit (size_t mode, size_t channel, double input, double biasVolts, DriverParameters driver, float stages) noexcept
     {
         switch (mode)
         {
@@ -231,7 +236,8 @@ private:
             // Passive networks have no amplifier gain of their own. A fixed
             // input-conditioning gain lets the default Drive reach conduction.
             case 2: shunt[channel].setDriverParameters (driver); return shunt[channel].process (input * 4.0);
-            default: crossover[channel].setDriverParameters (driver); return crossover[channel].process (input * 4.0);
+            case 3: crossover[channel].setDriverParameters (driver); return crossover[channel].process (input * 4.0);
+            default: return wavefolderLookup.process (input, stages);
         }
     }
     void resetCircuit (size_t mode) noexcept
@@ -242,7 +248,8 @@ private:
                 case 0: bjt[channel].reset(); break;
                 case 1: opamp[channel].reset(); break;
                 case 2: shunt[channel].reset(); break;
-                default: crossover[channel].reset(); break;
+                case 3: crossover[channel].reset(); break;
+                default: break;
             }
     }
     void setSettings (const Settings& s)
@@ -266,14 +273,15 @@ private:
         set (driverResistance, static_cast<float> (driver.resistance));
         set (driverCurrent, static_cast<float> (driver.currentLimit));
         set (driverCoefficient, static_cast<float> (driver.coefficient));
+        set (foldStages, std::clamp (s.foldStages, 1.0f, 4.0f));
         if (firstSettings)
             for (auto& circuit : bjt)
             {
                 circuit.setBiasVolts (bjtBias.getCurrentValue());
                 circuit.reset();
             }
-        const auto selected = static_cast<size_t> (std::clamp (s.model, 0, static_cast<int> (circuitCount - 1)));
-        for (size_t mode = 0; mode < circuitCount; ++mode)
+        const auto selected = static_cast<size_t> (std::clamp (s.model, 0, static_cast<int> (driveModeCount - 1)));
+        for (size_t mode = 0; mode < driveModeCount; ++mode)
         {
             auto& weight = modelWeights[mode];
             const auto target = mode == selected ? 1.0f : 0.0f;
@@ -314,6 +322,7 @@ private:
     juce::SmoothedValue<float> inputGain, driveGain, toneCutoff, outputGain, wetMix;
     juce::SmoothedValue<float> coreGain, bias, transformerBlend, bypassBlend, autoTrimBlend;
     juce::SmoothedValue<float> bjtBias, driverResistance, driverCurrent, driverCoefficient;
-    std::array<juce::SmoothedValue<float>, circuitCount> modelWeights;
+    juce::SmoothedValue<float> foldStages;
+    std::array<juce::SmoothedValue<float>, driveModeCount> modelWeights;
 };
 }

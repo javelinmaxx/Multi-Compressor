@@ -58,6 +58,7 @@ void selectMode (ZaoDriveProcessor& processor, int mode)
 {
     set (processor, "model", static_cast<float> (mode % 2));
     set (processor, "diodeCircuit", mode >= 2 ? 1.0f : 0.0f);
+    set (processor, "wavefolder", mode == 4 ? 1.0f : 0.0f);
 }
 bool finite (const juce::AudioBuffer<float>& buffer)
 {
@@ -94,6 +95,43 @@ std::vector<float> render (zao::Settings s, int count = 9600, double hz = 1000, 
         for (int i = 0; i < n; ++i) result.push_back (block.getSample (0, i));
     }
     return result;
+}
+
+void wavefolderTests()
+{
+    for (int stage = 1; stage <= 4; ++stage)
+    {
+        int turns = 0, direction = 0;
+        auto previous = zao::wavefolderLookup.process (0.0, static_cast<float> (stage));
+        for (int i = 1; i <= 4000; ++i)
+        {
+            const auto x = 8.0 * i / 4000.0;
+            const auto sample = zao::wavefolderLookup.process (x, static_cast<float> (stage));
+            check (std::isfinite (sample) && std::abs (sample) <= 1.001f, "wavefolder table remains bounded");
+            check (std::abs (sample + zao::wavefolderLookup.process (-x, static_cast<float> (stage))) < .003f,
+                   "wavefolder table is odd-symmetric");
+            const auto delta = sample - previous;
+            const auto nextDirection = delta > 1.e-5f ? 1 : delta < -1.e-5f ? -1 : direction;
+            if (direction != 0 && nextDirection != direction) ++turns;
+            direction = nextDirection;
+            previous = sample;
+        }
+        check (turns == stage, "Stage adds exactly one additional fold to the transfer curve");
+    }
+    ZaoDriveProcessor processor;
+    selectMode (processor, 4);
+    set (processor, "foldStages", 4);
+    check (processor.getSettings().model == 4 && std::abs (processor.getSettings().foldStages - 4) < .01f,
+           "wavefolder mode and Stage reach the audio settings");
+    juce::MemoryBlock state;
+    processor.getStateInformation (state);
+    ZaoDriveProcessor restored;
+    restored.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    check (restored.getSettings().model == 4 && std::abs (restored.getSettings().foldStages - 4) < .01f,
+           "wavefolder mode and Stage survive preset recall");
+    zao::Settings settings; settings.model = 4; settings.foldStages = 4;
+    for (const auto sample : render (settings))
+        check (std::isfinite (sample), "oversampled wavefolder renders finite audio");
 }
 
 void inactiveCircuitTests()
@@ -998,8 +1036,8 @@ void greyNoiseTests()
 void processorTests()
 {
     ZaoDriveProcessor processor;
-    check (processor.getName() == "Zao Drive" && processor.getParameters().size() == 16,
-           "all circuits register compatible legacy parameters plus independent Bias and Knee");
+    check (processor.getName() == "Zao Drive" && processor.getParameters().size() == 18,
+           "all circuits register legacy parameters plus independent Wavefolder and Stage controls");
     processor.prepareToPlay (48000, 64);
     const auto latency = processor.getLatencySamples();
     check (latency >= 64+zao::GreyNoiseFilter::referenceLatencySamples && latency < 100+zao::GreyNoiseFilter::referenceLatencySamples, "host latency includes grey FIR, circuit oversampling and the shared transformer delay");
@@ -1038,14 +1076,14 @@ void processorTests()
            && std::abs (saved.bjtBias + 0.45f) < 0.001f && std::abs (saved.diodeKnee - 0.73f) < 0.001f
            && std::abs (saved.dcBias - 0.37f) < 0.001f && std::abs (saved.toneHz - 4321) < 0.1f,
            "circuit and transformer settings survive host state recall");
-    for (int mode = 0; mode < 4; ++mode)
+    for (int mode = 0; mode < 5; ++mode)
     {
         selectMode (processor, mode); processor.getStateInformation (state);
         restored.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
-        check (restored.getSettings().model == mode, "all four circuits survive saved-state round trips");
+        check (restored.getSettings().model == mode, "all five modes survive saved-state round trips");
     }
     auto legacyState = processor.parameters.copyState();
-    for (const auto* id : { "diodeCircuit", "bjtBias", "diodeKnee", "clear", "autoCompensate" })
+    for (const auto* id : { "diodeCircuit", "bjtBias", "diodeKnee", "clear", "autoCompensate", "wavefolder", "foldStages" })
         legacyState.removeChild (legacyState.getChildWithProperty ("id", id), nullptr);
     legacyState.getChildWithProperty ("id", "model").setProperty ("value", 1.0f, nullptr);
     juce::AudioProcessor::copyXmlToBinary (*legacyState.createXml(), state);
@@ -1394,16 +1432,16 @@ void editorTests (const juce::File& destination, bool tooltip, int previewMode, 
     model->setValue (1, juce::sendNotificationSync);
     check (processor.getSettings().model == 1 && model->getTextFromValue (1) == "OPAMP FB",
            "circuit knob updates its host choice parameter");
-    for (int mode = 0; mode < 4; ++mode)
+    for (int mode = 0; mode < 5; ++mode)
     {
         model->setValue (mode, juce::sendNotificationSync);
         check (processor.getSettings().model == mode && model->getTextFromValue (mode) == zao::circuitNames[static_cast<size_t> (mode)],
-               "all four named circuit positions update compatible host parameters");
-        const auto id = mode == 0 ? "bjtBias" : mode == 1 ? "input" : "diodeKnee";
-        const auto name = mode == 0 ? "BIAS" : mode == 1 ? "INPUT" : "KNEE";
+               "all five named circuit positions update host parameters");
+        const auto id = mode == 4 ? "foldStages" : mode == 0 ? "bjtBias" : mode == 1 ? "input" : "diodeKnee";
+        const auto name = mode == 4 ? "STAGE" : mode == 0 ? "BIAS" : mode == 1 ? "INPUT" : "KNEE";
         check (contextual->getName() == name && contextual->getTooltip().isNotEmpty(),
                "first knob name and hover hint follow the selected circuit");
-        contextual->setValue (mode == 0 ? -35 : mode == 1 ? 8 : 72, juce::sendNotificationSync);
+        contextual->setValue (mode == 4 ? 3 : mode == 0 ? -35 : mode == 1 ? 8 : 72, juce::sendNotificationSync);
         check (std::abs (processor.parameters.getRawParameterValue (id)->load() - contextual->getValue()) < 0.01,
                "contextual knob writes the correct independent host parameter");
     }
@@ -1498,12 +1536,12 @@ int main (int argc, char** argv)
             return 0;
         }
         verifyParameterRetention<ZaoDriveProcessor>();
-        circuitTests(); shapeTests(); processorTests(); smartTests(); clearTests(); greyNoiseTests(); optimizationTests(); inactiveCircuitTests(); autoCompensatorTests();
+        circuitTests(); shapeTests(); wavefolderTests(); processorTests(); smartTests(); clearTests(); greyNoiseTests(); optimizationTests(); inactiveCircuitTests(); autoCompensatorTests();
         if (argc > 2 && juce::String (argv[1]) == "--editor")
         {
             const auto option = argc > 3 ? juce::String (argv[3]) : juce::String();
             const auto mode = option == "--opamp-preview" ? 1 : option == "--shunt-preview" ? 2
-                            : option == "--crossover-preview" ? 3 : -1;
+                            : option == "--crossover-preview" ? 3 : option == "--wavefolder-preview" ? 4 : -1;
             editorTests (juce::File (argv[2]), option == "--tooltip", mode, option == "--smart-preview", option == "--auto-preview");
         }
         if (argc > 2 && juce::String (argv[1]) == "--grey-report") writeGreyReport (juce::File (argv[2]));

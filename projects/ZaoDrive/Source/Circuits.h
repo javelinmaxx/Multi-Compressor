@@ -7,7 +7,49 @@ namespace zao
 {
 constexpr double pi = 3.14159265358979323846;
 constexpr size_t circuitCount = 4;
-constexpr std::array<const char*, circuitCount> circuitNames { "BJT CE", "OPAMP FB", "DIODE SHUNT", "CROSSOVER" };
+constexpr size_t driveModeCount = 5;
+constexpr std::array<const char*, driveModeCount> circuitNames { "BJT CE", "OPAMP FB", "DIODE SHUNT", "CROSSOVER", "WAVEFOLDER" };
+
+// Four static transfer curves are built at startup, never on the audio thread.
+// Nested tanh rounds the input before each triangle curve reverses direction.
+struct WavefolderLookup
+{
+    static constexpr int intervals = 4096;
+    static constexpr double extent = 8.0;
+    std::array<std::array<float, intervals + 1>, 4> curves {};
+
+    WavefolderLookup() noexcept
+    {
+        for (int stage = 1; stage <= 4; ++stage)
+            for (int i = 0; i <= intervals; ++i)
+            {
+                const double input = extent * (2.0 * i / intervals - 1.0);
+                const double soft = std::tanh (1.5 * std::tanh (1.5 * input)) / std::tanh (1.5);
+                double phase = std::fmod (soft * (2.0 * stage) + 1.0, 4.0);
+                if (phase < 0.0) phase += 4.0;
+                curves[static_cast<size_t> (stage - 1)][static_cast<size_t> (i)] =
+                    static_cast<float> (1.0 - std::abs (phase - 2.0));
+            }
+    }
+
+    float process (double input, float stages) const noexcept
+    {
+        const auto position = (std::clamp (input, -extent, extent) / extent + 1.0) * (intervals * 0.5);
+        const auto index = std::min (static_cast<int> (position), intervals - 1);
+        const auto fraction = static_cast<float> (position - index);
+        const auto first = std::clamp (static_cast<int> (stages), 1, 4) - 1;
+        const auto second = std::min (first + 1, 3);
+        const auto sample = [&] (int stage)
+        {
+            const auto& curve = curves[static_cast<size_t> (stage)];
+            return curve[static_cast<size_t> (index)]
+                + fraction * (curve[static_cast<size_t> (index + 1)] - curve[static_cast<size_t> (index)]);
+        };
+        const auto a = sample (first);
+        return a + (sample (second) - a) * std::clamp (stages - (first + 1), 0.0f, 1.0f);
+    }
+};
+inline const WavefolderLookup wavefolderLookup {};
 
 // Linear continuation keeps the exponential and its derivative finite during
 // Newton iterations without introducing a flat, nonphysical current clamp.

@@ -12,5 +12,6 @@ struct Settings
     bool clear = true;
     bool autoCompensate = false;
     float autoGain = 1; // Runtime reference result, not a host parameter.
+    float foldStages = 1;
 };
 }

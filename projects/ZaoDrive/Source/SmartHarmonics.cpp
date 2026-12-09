@@ -31,7 +31,7 @@ float SmartAnalyser::intervalDissonance (double a, double b) noexcept
 uint32_t SmartAnalyser::signature (const Settings& s) noexcept
 {
     uint32_t hash = 2166136261u;
-    for (float value : { s.inputDb, s.driveDb, s.toneHz, s.bjtBias, s.diodeKnee,
+    for (float value : { s.inputDb, s.driveDb, s.toneHz, s.bjtBias, s.diodeKnee, s.foldStages,
                          static_cast<float> (s.model), s.smart && ! s.bypass && s.mix > .001f ? 1.0f : 0.0f,
                          s.clear ? 1.0f : 0.0f })
     {

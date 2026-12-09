@@ -1,8 +1,8 @@
 # Zao Drive
 
 Zao Drive is the fourth J-SONIC plugin in this repository, with a common-emitter
-BJT overdrive, an op-amp feedback diode clipper, a diode shunt clipper, and
-series-diode crossover distortion. It shares Yinyang, Shun,
+BJT overdrive, an op-amp feedback diode clipper, a diode shunt clipper,
+series-diode crossover distortion, and a table-based wavefolder. It shares Yinyang, Shun,
 and Kuo's ebony panels, amber controls, flip switch, and 50%–120% scalable UI.
 The circuit solvers share a precomputed BJT junction curve and Schottky current
 curve with Qin Synth's Drive FX; interpolation retains the slopes used by their
@@ -12,9 +12,10 @@ Newton solvers, while circuit state and control response remain live.
 
 An [op-amp mode preview](Previews/zao-opamp.png) shows the feedback clipper with
 the output transformer enabled; [Diode Shunt](Previews/zao-shunt.png) and
-[Crossover](Previews/zao-crossover.png) previews show the two passive circuits.
+[Crossover](Previews/zao-crossover.png) previews show the two passive circuits;
+[Wavefolder](Previews/zao-wavefolder.png) shows the fifth mode.
 
-The **Circuit** knob selects BJT CE, OPAMP FB, DIODE SHUNT, or CROSSOVER.
+The **Circuit** knob selects BJT CE, OPAMP FB, DIODE SHUNT, CROSSOVER, or WAVEFOLDER.
 The first knob changes with the mode:
 
 | Mode | First knob | Behavior |
@@ -22,6 +23,12 @@ The first knob changes with the mode:
 | BJT CE | Bias | Shifts the base-bias voltage by up to ±0.8 V around the nominal operating point. |
 | OPAMP FB | Input | Adjusts input level from −24 to +24 dB. |
 | DIODE SHUNT / CROSSOVER | Knee | Varies driver impedance, current limit and bandwidth from firm to soft. |
+| WAVEFOLDER | Stage | Selects one to four transfer-curve bends; Drive sets the excitation. |
+
+The wavefolder uses four transfer curves prerendered from nested tanh shaping
+followed by a reversing triangle fold. The 4× oversampled audio path reads the
+curves with interpolation and crossfades Stage changes; it does not run a
+circuit solver for this mode.
 
 Drive adds up to 36 dB of excitation. **Clear**, beside Smart, toggles the
 linear-phase ISO 226:2003 80-phon contour shifted down one octave. Its entire

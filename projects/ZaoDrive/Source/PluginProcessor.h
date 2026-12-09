@@ -40,7 +40,7 @@ public:
 private:
     void parameterChanged (const juce::String&, float) override { reference.controlsChanged(); }
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-    std::array<std::atomic<float>*, 16> raw {};
+    std::array<std::atomic<float>*, 18> raw {};
     zao::DriveEngine engine;
     zao::PreviewRenderer reference { false };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ZaoDriveProcessor)

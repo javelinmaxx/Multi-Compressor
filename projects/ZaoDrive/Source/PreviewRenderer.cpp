@@ -56,7 +56,7 @@ void PreviewRenderer::run()
     for (int i = 0; i < total; ++i)
         source[static_cast<size_t> (i)] = referenceSample (i);
     juce::AudioBuffer<float> block (2, 128);
-    std::array<float, 15> previousKey {};
+    std::array<float, 16> previousKey {};
     uint32_t previousAnalysis = 0, previousControlRevision = 0;
     double lastRender = -1000;
     bool haveKey = false;
@@ -65,7 +65,7 @@ void PreviewRenderer::run()
         Settings settings;
         SmartAnalyser::Result analysis;
         uint32_t requested = 0;
-        std::array<float, 15> requestedKey {};
+        std::array<float, 16> requestedKey {};
         if (settingsProvider)
         {
             const auto changed = controlRevision.load (std::memory_order_acquire);
