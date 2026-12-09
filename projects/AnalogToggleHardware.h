@@ -6,12 +6,14 @@
 
 namespace analogToggleHardware
 {
-// The same steel hex nut, recessed flange, and polished lever are used by every analog toggle.
+// The same hex hardware is used by every analog toggle; its nut takes the
+// surrounding panel's hue while the lever and inner flange remain polished.
 inline juce::Rectangle<float> draw (juce::Graphics& g, float cx, float pivotY, float tipY,
                                     float nutRadius, float flangeRadius, float capRadius,
-                                    juce::Colour accent, juce::Colour idle, juce::Colour recess,
+                                    juce::Colour accent, juce::Colour idle, juce::Colour panelColour,
                                     bool active, bool highlighted = false, bool down = false)
 {
+    const auto recess = panelColour.darker (0.42f);
     juce::Path nut;
     for (int corner = 0; corner < 6; ++corner)
     {
@@ -23,8 +25,8 @@ inline juce::Rectangle<float> draw (juce::Graphics& g, float cx, float pivotY, f
     nut.closeSubPath();
     g.setColour (juce::Colours::black.withAlpha (0.32f));
     g.fillPath (nut, juce::AffineTransform::translation (0, 1.5f));
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xffb8bec2), cx - nutRadius, pivotY - nutRadius,
-                                            juce::Colour (0xff596169), cx + nutRadius, pivotY + nutRadius, false));
+    g.setGradientFill (juce::ColourGradient (panelColour.brighter (0.12f), cx - nutRadius, pivotY - nutRadius,
+                                            panelColour.darker (0.32f), cx + nutRadius, pivotY + nutRadius, false));
     g.fillPath (nut);
     g.setColour (recess.darker (0.25f).withAlpha (0.75f));
     g.strokePath (nut, juce::PathStrokeType (0.8f));
@@ -44,7 +46,7 @@ inline juce::Rectangle<float> draw (juce::Graphics& g, float cx, float pivotY, f
     // Leave a substantial steel annulus around the lever rather than a wide
     // dark socket, including on the compact Qin switches.
     g.fillEllipse (flange.reduced (flangeRadius * 0.48f));
-    g.setColour (juce::Colour (0xffaab4b9).withAlpha (0.84f));
+    g.setColour (panelColour.brighter (0.32f).withAlpha (0.84f));
     g.strokePath (nut, juce::PathStrokeType (1.25f));
 
     g.setColour (juce::Colours::black.withAlpha (0.4f));

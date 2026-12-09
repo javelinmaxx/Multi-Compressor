@@ -136,7 +136,7 @@ void AnimatedSwitch::paintButton (juce::Graphics& g, bool highlighted, bool down
 
     const auto tipY = pivotY + (0.5f - position) * 17.0f;
     const auto flange = analogToggleHardware::draw (g, cx, pivotY, tipY, 16.0f, 12.0f, 4.4f,
-                                                    accent, secondary, surface.darker (0.42f),
+                                                    accent, secondary, surface,
                                                     getToggleState(), highlighted, down);
     if (hasKeyboardFocus (true))
     {
@@ -196,7 +196,7 @@ void DetectorModeSwitch::paint (juce::Graphics& g)
     const auto tipY = pivotY + (1.0f - static_cast<float> (position)) * 13.0f;
     const auto flange = analogToggleHardware::draw (g, cx, pivotY, tipY, 15.0f, 11.0f, 4.4f,
                                                     theme.control, theme.secondary,
-                                                    theme.switchSurface.darker (0.42f), true);
+                                                    theme.switchSurface, true);
     for (int index = 0; index < 3; ++index)
     {
         g.setColour (index == position ? theme.control : theme.secondary.withAlpha (0.55f));

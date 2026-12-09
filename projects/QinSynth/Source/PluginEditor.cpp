@@ -406,7 +406,7 @@ void QinAnalogSwitch::paintButton(juce::Graphics& g,bool highlighted,bool down)
     g.drawText(offCaption,0,getHeight()-10,getWidth(),9,juce::Justification::centred);
     const auto tipY=pivotY+(.5f-position)*(compact ? 12.f : 17.f);
     const auto flange=analogToggleHardware::draw(g,cx,pivotY,tipY,nutRadius,flangeRadius,4.5f,
-                                                 buttonActive,buttonIdle,stageStyle::inset,
+                                                 buttonActive,buttonIdle,panelRed,
                                                  getToggleState(),highlighted,down);
     if(hasKeyboardFocus(true)) { g.setColour(accent); g.drawEllipse(flange.expanded(3.f),1.f); }
 }

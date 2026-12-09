@@ -76,7 +76,7 @@ void StageTransformerSwitch::paintButton (juce::Graphics& g, bool highlighted, b
     g.drawText ("CORE", 0, 0, getWidth(), 15, juce::Justification::centred);
     const auto tipY = pivotY + (getToggleState() ? -9.0f : 9.0f);
     const auto flange = analogToggleHardware::draw (g, cx, pivotY, tipY, 15.0f, 11.0f, 4.4f,
-                                                    amber, secondary, panel.darker (0.5f),
+                                                    amber, secondary, panel,
                                                     getToggleState(), highlighted, down);
     g.setColour (getToggleState() ? amber : secondary);
     g.setFont (juce::FontOptions (9.0f).withStyle ("bold"));

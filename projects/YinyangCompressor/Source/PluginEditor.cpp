@@ -297,7 +297,7 @@ void AnimatedSwitch::paintButton (juce::Graphics& g, bool highlighted, bool down
 
     const auto tipY = pivotY + (0.5f - position) * 17.0f;
     const auto flange = analogToggleHardware::draw (g, cx, pivotY, tipY, 16.0f, 12.0f, 4.4f,
-                                                    accent, secondary, surface.darker (0.42f),
+                                                    accent, secondary, surface,
                                                     getToggleState(), highlighted, down);
     if (hasKeyboardFocus (true))
     {
