@@ -402,6 +402,11 @@ int main (int argc, char** argv)
     {
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<KuoStereoProcessor>();
+        if (argc > 1 && juce::String (argv[1]) == "--retention-only")
+        {
+            std::cout << "Kuo Stereo parameter retention passed\n";
+            return 0;
+        }
         monoStereoTests::run<KuoStereoProcessor> ("haasRange",true);
         KuoStereoProcessor processor;
         check (processor.getName() == "Kuo Stereo", "plug-in identity is Kuo Stereo");
